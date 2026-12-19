@@ -420,7 +420,7 @@ The numerical methods are also checked by eight built-in academic scenarios (bot
 
 ## 📚 Documentation
 
-[SRS](docs/SRS.md) · [Dataset card](docs/DATASET_CARD.md) · [Team responsibilities](docs/TEAM_RESPONSIBILITIES.md) · [PDF report](reports/SMART_MONITOR_Report.pdf) (rebuild with `python reports/build_report.py`, needs `reportlab` and `matplotlib`)
+[SRS](docs/SRS.md) · [Dataset card](docs/DATASET_CARD.md) · [PDF report](reports/SMART_MONITOR_Report.pdf) (rebuild with `python reports/build_report.py`, needs `reportlab` and `matplotlib`)
 
 ## 🤝 Contributing
 
