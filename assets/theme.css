@@ -1,0 +1,22 @@
+/* SMART MONITOR theme - exactly three colors: Sand #cab5a7, Forest #0f4454, White #ffffff (50 / 30 / 20).
+   Dark : Forest 50% page | Sand 30% sidebar, headers, accents | White 20% cards
+   Light: Sand 50% page   | Forest 30% sidebar, headers, accents | White 20% cards
+   Only tints of these colors are used for borders and muted text; muted text is kept at WCAG AA contrast (4.5:1 or better). */
+:root{--sand:#cab5a7;--forest:#0f4454;--white:#ffffff;
+  --bg:var(--forest);--fg:var(--sand);
+  --muted:color-mix(in srgb,var(--sand) 90%,var(--forest));--border:color-mix(in srgb,var(--sand) 28%,var(--forest));
+  --accent:var(--sand);--on-accent:var(--forest);
+  --side-bg:var(--sand);--side-fg:var(--forest);--nav-active-bg:var(--forest);--nav-active-fg:var(--white);
+  --head-bg:var(--sand);--head-fg:var(--forest);
+  --card-bg:var(--white);--card-fg:var(--forest);--card-muted:color-mix(in srgb,var(--forest) 80%,var(--white));
+  --card-border:color-mix(in srgb,var(--forest) 16%,var(--white));--card-inset:color-mix(in srgb,var(--sand) 30%,var(--white));
+  --card-accent:var(--forest);--card-on-accent:var(--white)}
+:root[data-theme="light"]{--bg:var(--sand);--fg:var(--forest);
+  --muted:color-mix(in srgb,var(--forest) 92%,var(--sand));--border:color-mix(in srgb,var(--forest) 28%,var(--sand));
+  --accent:var(--forest);--on-accent:var(--white);
+  --side-bg:var(--forest);--side-fg:var(--sand);--nav-active-bg:var(--sand);--nav-active-fg:var(--forest);
+  --head-bg:var(--forest);--head-fg:var(--white)}
+
+/* Data colours: validated categorical slots (colour follows the entity, never its rank). They sit on white cards in both themes. */
+:root{--c-raw:#f47230;--c-clean:#257de0;--c-trend:#f2a600;--c-anom:#ec4647;--c-thr:#6a4ce2;--c-fit:#00b894;--c-cum:#008a17;--c-hist:#8a8f94;
+  --c-ok:#008a17;--c-warn:#d28e05;--c-err:#ec4647;--c-info:#257de0}

@@ -1,0 +1,69 @@
+{
+ "samples": [
+  {
+   "file": "data/processed/server_metrics.csv",
+   "title": "Server metrics - standard schema (the demo data)",
+   "note": "60 rows, 1 missing, 1 corrupted, with ground truth"
+  },
+  {
+   "file": "data/samples/server_cpu_usage.csv",
+   "title": "Server CPU, 8 hours (Timestamp / CPU Usage)",
+   "note": "240 rows, gaps, spikes, rising trend"
+  },
+  {
+   "file": "data/samples/standard_with_ground_truth.csv",
+   "title": "Standard schema with ground truth",
+   "note": "40 rows, 1 missing, 1 corrupted"
+  },
+  {
+   "file": "data/samples/different_column_names.csv",
+   "title": "Different column names",
+   "note": "'elapsed_time' and 'CPU Usage', 5-minute spacing"
+  },
+  {
+   "file": "data/samples/missing_measurements.csv",
+   "title": "Missing measurements",
+   "note": "blank, N/A and text cells in the value column"
+  },
+  {
+   "file": "data/samples/corrupted_measurements.csv",
+   "title": "Corrupted measurements",
+   "note": "three spikes the anomaly detector should find"
+  },
+  {
+   "file": "data/samples/unequal_spacing.csv",
+   "title": "Unequal time intervals",
+   "note": "Simpson's rule reports it needs equal spacing"
+  },
+  {
+   "file": "data/samples/cooling_temperature.csv",
+   "title": "Cooling temperature",
+   "note": "a non-CPU series that falls over time"
+  },
+  {
+   "file": "data/samples/european_semicolon_datetime.csv",
+   "title": "European export",
+   "note": "semicolons, decimal commas and date-time stamps"
+  },
+  {
+   "file": "data/samples/no_time_column.csv",
+   "title": "No time column",
+   "note": "row index is used as time, with a notice"
+  },
+  {
+   "file": "data/samples/duplicate_timestamps.csv",
+   "title": "Duplicate timestamps (needs a choice)",
+   "note": "blocked until you pick keep first / last / average"
+  },
+  {
+   "file": "data/samples/invalid_timestamps.csv",
+   "title": "Invalid timestamps (needs a choice)",
+   "note": "blocked until you skip the bad rows"
+  },
+  {
+   "file": "data/samples/invalid_time_order.csv",
+   "title": "Out-of-order time (needs a choice)",
+   "note": "blocked until you choose 'sort by time'"
+  }
+ ]
+}

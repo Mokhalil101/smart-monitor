@@ -1,0 +1,13 @@
+{
+  "seed": 42,
+  "n": 60,
+  "interval": "1 minute",
+  "unit": "% CPU utilization",
+  "noise_sigma": 0.02,
+  "generated_on": "2026-12-06",
+  "signal": "35 + 0.35*t + 8*sin(2*pi*t/30), clipped to [0,100]",
+  "modifications": [
+    "index 26: value removed (missing)",
+    "index 43: +30 percentage points added (corrupted, known error)"
+  ]
+}

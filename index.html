@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMART MONITOR — From Raw Data to Intelligent Decisions</title>
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,"Segoe UI",sans-serif;display:flex;min-height:100vh}
+aside{width:230px;flex:none;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;background:var(--side-bg);color:var(--side-fg);z-index:5;--fg:var(--side-fg);--border:color-mix(in srgb,var(--side-fg) 40%,transparent)}
+.logo{font-weight:800;letter-spacing:.14em;font-size:15px}.tag{font-size:11px;opacity:.92;margin-bottom:18px}
+aside a{color:var(--side-fg);text-decoration:none;padding:9px 12px;border-radius:9px;opacity:.92;transition:.15s}
+aside a:hover{background:color-mix(in srgb,var(--side-fg) 14%,transparent);opacity:1}aside a.on{background:var(--nav-active-bg);color:var(--nav-active-fg);opacity:1;font-weight:600}
+main{flex:1;min-width:0;padding:28px clamp(16px,4vw,44px);max-width:1100px;animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:0 0 8px}h3{font-size:14px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.sub{color:var(--muted);margin:0 0 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
+.card,.sec{--bg:var(--card-bg);--fg:var(--card-fg);--muted:var(--card-muted);--border:var(--card-border);--accent:var(--card-accent);--on-accent:var(--card-on-accent);--inset:var(--card-inset);background:var(--card-bg);color:var(--card-fg);border-radius:14px;padding:14px 16px}.sec .card{background:var(--inset)}
+.card small{display:block;color:var(--muted);font-size:12px}.card b{font-size:22px;overflow-wrap:anywhere}.card i{display:block;font-size:11px;color:var(--muted);font-style:normal}
+.sec{margin:16px 0}.formula{font-family:ui-monospace,Consolas,monospace;background:var(--inset);border:1px solid var(--border);border-radius:8px;padding:8px 10px;overflow-x:auto;font-size:13px;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;display:block;overflow-x:auto}th,td{padding:6px 10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}th{background:var(--head-bg);color:var(--head-fg);font-weight:600}
+button,input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:8px 12px}
+button{cursor:pointer;background:var(--accent);color:var(--on-accent);border:0;font-weight:600}button.ghost{background:transparent;color:var(--fg);border:1px solid var(--border)}
+button:hover:not(:disabled){filter:brightness(1.1)}button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}label input{width:110px}label select{max-width:260px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid var(--fg);font-size:12px;font-weight:700}.pill.fill{background:var(--accent);color:var(--on-accent)}
+.note{border-left:3px solid var(--accent);padding:4px 12px;color:var(--muted);margin:8px 0;font-size:13px}
+.note.warn{border-left-width:6px}
+svg{width:100%;height:auto;display:block;overflow:visible}svg text{fill:var(--muted);font-size:10px}.grid{stroke:var(--border);stroke-width:1}
+.k1{stroke:var(--fg)}.k2{stroke:var(--muted)}.k3{stroke:color-mix(in srgb,var(--fg) 35%,var(--bg))}.f1{fill:var(--fg)}.f2{fill:var(--muted)}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}.leg i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+.menu{display:none}.ok{font-weight:700}
+/* loading / busy / toasts */
+#load{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:50;text-align:center;padding:20px}
+#busy{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 78%,transparent);display:none;place-items:center;z-index:55;text-align:center}
+#busy.on{display:grid}#busy>div{background:var(--card-bg);color:var(--card-fg);padding:22px 30px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);max-width:80vw}
+.spin{width:34px;height:34px;margin:0 auto 10px;border:4px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;border-radius:50%;animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}main{animation:none}}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:60;max-width:min(430px,90vw)}
+.toast{display:flex;gap:10px;align-items:flex-start;background:var(--accent);color:var(--on-accent);padding:10px 14px;border-radius:10px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.3);border:2px solid transparent;font-size:14px}
+.toast b{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-size:11px;line-height:1}
+.toast.error{background:var(--on-accent);color:var(--accent);border-color:var(--accent);font-weight:600}
+.empty{text-align:center;padding:30px 16px}.empty .row{justify-content:center}
+/* data studio */
+.drop{border:2px dashed var(--border);border-radius:14px;padding:26px 16px;text-align:center;background:var(--inset);transition:.15s;cursor:pointer;margin:8px 0}
+.drop:hover,.drop.over{border-style:solid;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--inset))}
+.drop .big{font-size:16px;font-weight:700}.drop .sm{font-size:12px;color:var(--muted);margin-top:4px}.drop.err{border-style:solid;border-width:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip{border:1px solid var(--border);background:var(--inset);border-radius:8px;padding:2px 9px;font-size:12px}.chip em{font-style:normal;color:var(--muted);margin-left:4px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.chk:last-child{border:0}
+.chk .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;border:2px solid var(--accent)}
+.chk.ok .ic{background:var(--accent);color:var(--on-accent)}.chk.error .ic{background:var(--accent);color:var(--on-accent);border-radius:5px}.chk.error{background:color-mix(in srgb,var(--accent) 8%,transparent)}.chk.warn .ic{border-style:dashed}
+.chk small{display:block;color:var(--muted);font-size:12px}.chk.error b{text-decoration:underline}
+.pv td{max-width:170px;overflow:hidden;text-overflow:ellipsis}.pv .r-time{background:color-mix(in srgb,var(--accent) 7%,transparent)}.pv .r-value{background:color-mix(in srgb,var(--accent) 16%,transparent);font-weight:600}.pv .r-truth,.pv .r-status{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.pv th small{display:block;font-weight:400;font-size:10px;opacity:.85;letter-spacing:.04em}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 4px;align-items:center}
+.pager{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:13px}
+.ctx{font-size:13px;color:var(--muted);margin:-12px 0 16px}.ctx a{color:var(--fg)}
+
+/* ---- colour & interaction layer ---- */
+h1::after{content:"";display:block;height:4px;width:84px;border-radius:4px;margin-top:8px;background:linear-gradient(90deg,var(--c-raw),var(--c-trend),var(--c-fit),var(--c-clean),var(--c-thr))}
+aside a .ic{display:inline-block;width:22px;opacity:.85}
+aside a:hover{transform:translateX(3px)}
+.cards .card{animation:pop .45s both;animation-delay:calc(var(--i,0)*45ms);box-shadow:inset 5px 0 0 var(--cc,transparent);transition:transform .15s,box-shadow .15s}
+.card.lk{cursor:pointer}.card.lk:hover{transform:translateY(-3px);box-shadow:inset 5px 0 0 var(--cc,transparent),0 8px 18px rgba(15,68,84,.22)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){.cards .card{animation:none}}
+.spark{display:block;width:100%;height:22px;margin-top:2px}
+.sec[style*="--sc"]{border-top:5px solid var(--sc)}
+.pill.st{border-color:transparent;color:#fff}.pill.st-CROSSED{background:var(--c-err)}.pill.st-PROJECTED{background:var(--c-warn);color:#191919}.pill.st-NOTREACHED{background:var(--c-ok)}
+.cw{position:relative}.cw svg{cursor:crosshair}
+.tip{position:absolute;top:6px;pointer-events:none;background:#0f4454;color:#fff;border-radius:9px;padding:7px 10px;font-size:12px;line-height:1.5;box-shadow:0 6px 18px rgba(0,0,0,.3);display:none;z-index:4;white-space:nowrap}
+.tip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}.tip b{font-size:12px;margin-left:6px}.tip .tt{opacity:.8;margin-bottom:2px}
+.cw .leg{gap:6px}.lg{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:2px 10px 2px 8px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.lg i{width:10px;height:10px;border-radius:50%;border:0;margin:0;display:inline-block}.lg.off{opacity:.45;text-decoration:line-through}.lg:hover{background:var(--inset)}
+.bd{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;color:#fff;background:var(--c-ok)}.bd.missing{background:var(--c-warn);color:#191919}.bd.anomaly{background:var(--c-err)}
+.pv tr:hover td,table tr:hover td{background:color-mix(in srgb,var(--c-info) 9%,transparent)}
+.chip{border-left:4px solid var(--c-hist)}.chip.k-numeric{border-left-color:var(--c-fit)}.chip.k-datetime{border-left-color:var(--c-clean)}.chip.k-text{border-left-color:var(--c-trend)}
+.chk.ok .ic{background:var(--c-ok);border-color:var(--c-ok);color:#fff}.chk.info .ic{border-color:var(--c-info);color:var(--c-info)}.chk.warn .ic{border-color:var(--c-warn);color:var(--c-warn);border-style:solid}.chk.error .ic{background:var(--c-err);border-color:var(--c-err);color:#fff}
+.toast.ok{background:var(--c-ok);color:#fff}.toast.warn{background:var(--c-warn);color:#191919}.toast.info{background:var(--c-info);color:#fff}.toast.error{background:var(--c-err);color:#fff;border-color:#fff}
+.drop{background:linear-gradient(135deg,var(--inset),color-mix(in srgb,var(--c-clean) 10%,var(--inset)))}.drop.over{transform:scale(1.01);border-color:var(--c-clean);box-shadow:0 0 0 4px color-mix(in srgb,var(--c-clean) 25%,transparent)}
+.drop.err{border-color:var(--c-err)}
+button:active:not(:disabled){transform:scale(.97)}
+@media(max-width:800px){aside{position:fixed;left:-240px;transition:.2s}aside.open{left:0}.menu{display:inline-block;margin-bottom:10px}}
+@media print{aside,.menu,button,#load,#busy,#toasts,.row,.drop{display:none!important}:root,:root[data-theme]{--bg:#fff;--fg:#0f4454;--border:#cab5a7;--muted:#0f4454;--card-bg:#fff;--card-fg:#0f4454;--card-muted:#0f4454;--card-border:#cab5a7;--card-inset:#fff;--card-accent:#0f4454;--card-on-accent:#fff;--side-bg:#0f4454;--side-fg:#fff;--head-bg:#0f4454;--head-fg:#fff}main{max-width:none}}
+</style>
+</head>
+<body>
+<div id="load"><div><div class="logo" style="font-size:22px">SMART MONITOR</div><div class="spin" id="lspin" style="margin-top:16px"></div><p id="lmsg" class="sub">Loading the Python numerical engine (Pyodide)…</p><div id="lerr"></div></div></div>
+<div id="busy" role="alert" aria-live="assertive"><div><div class="spin"></div><div id="busymsg">Working…</div></div></div>
+<aside id="side">
+  <div class="logo">SMART MONITOR</div><div class="tag">From Raw Data to Intelligent Decisions</div>
+  <a href="#overview"><span class="ic">◉</span>Overview</a><a href="#data"><span class="ic">⇪</span>Data Studio</a><a href="#lab"><span class="ic">∑</span>Numerical Lab</a><a href="#predict"><span class="ic">↗</span>Prediction Center</a>
+  <a href="#decision"><span class="ic">⚑</span>Decision Center</a><a href="#reports"><span class="ic">▤</span>Reports</a><a href="#about"><span class="ic">ⓘ</span>About</a>
+  <div style="flex:1"></div><button class="ghost" onclick="toggleTheme()">Light / Dark</button>
+</aside>
+<main><button class="menu ghost" onclick="$('#side').classList.toggle('open')">☰ Menu</button><div id="view"></div></main>
+<div id="toasts" aria-live="polite"></div>
+<script>
+/* =====================================================================
+   SMART MONITOR front end. All numerics run in Python (Pyodide); this file
+   loads/validates files, keeps application state and draws results.
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const NUM_MODS=['__init__','confidence','interpolation','regression','root_finding','differentiation','integration','ode'];
+const ENGINE_MODS=['dataset_loader','pipeline'];              /* order matters: pipeline imports dataset_loader */
+const PYODIDE_SOURCES=['https://cdn.jsdelivr.net/pyodide/v0.26.4/full/','vendor/pyodide/'];
+const MAX_BYTES=2_000_000, EXT_OK=['.csv','.tsv','.txt'], REC_PAGE=25;
+const DEFAULT_P={tol:.05,threshold:50,horizon:30,k:.2,H:10,idx:null};
+
+/* ---------- application state ---------- */
+let py=null;
+let DS=null;            /* active dataset (what every page shows) */
+let R=null;             /* analysis results for DS - always null while DS has not been analysed */
+let ERR=null;           /* last analysis error for DS */
+let META=null, DEMO=null, SAMPLES=[];
+let P={...DEFAULT_P,seed:42,n:60};
+let BUSY=false;
+const BLANK_UP={status:'idle',file:null,profile:null,map:null,report:null,error:null,analyzed:false};
+let UP={...BLANK_UP};   /* staged upload: file text, detected columns, mapping, validation report */
+let REC={page:0};
+
+/* ---------- small helpers ---------- */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(n,d=3)=>n==null||Number.isNaN(n)?'—':(n!==0&&Math.abs(n)<1e-3?Number(n).toExponential(2):Number(n).toFixed(d));
+const tick=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,15)));
+const fmtSize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB';
+const extOf=n=>{const m=/\.[^.]+$/.exec(String(n).toLowerCase());return m?m[0]:''};
+const toggleTheme=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'};
+const TU=()=>(DS&&DS.time_unit)||'min', VU=()=>(DS&&DS.value_unit)||'';
+const RATE=()=>`${VU()?VU()+' points':'value units'} / ${TU()}`, AREA=()=>`${VU()||'value'}·${TU()}`;
+const SRC={demo:'bundled demo dataset',synthetic:'generated in the browser',upload:'your CSV file'};
+
+function notify(kind,msg,ms){
+  const box=$('#toasts'),e=document.createElement('div');e.className='toast '+kind;e.setAttribute('role',kind==='error'?'alert':'status');
+  e.innerHTML=`<b>${{ok:'✓',info:'i',warn:'!',error:'✕'}[kind]||'i'}</b><span>${esc(msg)}</span>`;e.onclick=()=>e.remove();box.appendChild(e);
+  setTimeout(()=>e.remove(),ms||(kind==='error'?10000:5000));while(box.children.length>4)box.firstChild.remove();
+}
+function showBusy(msg){$('#busymsg').textContent=msg;$('#busy').classList.add('on')}
+function hideBusy(){$('#busy').classList.remove('on')}
+/* run fn behind a loading overlay; the overlay is ALWAYS removed, even if fn throws */
+async function work(msg,fn){
+  if(BUSY)return;BUSY=true;showBusy(msg);await tick();
+  try{return await fn()}catch(e){console.error('[SMART MONITOR]',e);notify('error',e&&e.message||'Unexpected error')}
+  finally{BUSY=false;hideBusy()}
+}
+
+/* ---------- Python bridge ---------- */
+function call(fn,o){
+  if(!py)throw new Error('The Python engine is not ready yet.');
+  py.globals.set('_a',JSON.stringify(o));
+  let raw;
+  try{raw=py.runPython(`pipeline.${fn}(_a)`)}
+  catch(e){console.error('[SMART MONITOR] Python call failed',fn,e);throw new Error('Unexpected engine error — details are in the browser console.')}
+  finally{try{py.globals.delete('_a')}catch(_){}}
+  const out=JSON.parse(raw);
+  if(out&&out.error){
+    (out.kind==='invalid'?console.warn:console.error)('[SMART MONITOR]',fn,out.error,out.detail||'');
+    const e=new Error(out.error);e.kind=out.kind;throw e;
+  }
+  return out;
+}
+const fetchText=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw new Error(`could not load ${u} (HTTP ${r.status})`);return r.text()};
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('could not load '+src));document.head.appendChild(s)});
+async function startPyodide(){
+  let last;
+  for(const base of PYODIDE_SOURCES){
+    try{if(typeof loadPyodide!=='function')await loadScript(base+'pyodide.js');return await loadPyodide({indexURL:base})}
+    catch(e){last=e;console.warn('[SMART MONITOR] Pyodide source failed:',base,e)}
+  }
+  throw new Error('Could not download the Python engine (Pyodide). Connect to the internet once, or place Pyodide in vendor/pyodide/ (see README). '+(last?last.message:''));
+}
+function bootFail(e){
+  console.error('[SMART MONITOR] startup failed',e);
+  $('#lspin').style.display='none';$('#lmsg').textContent='SMART MONITOR could not start.';
+  $('#lerr').innerHTML=`<p class="note" style="text-align:left;max-width:560px">${esc(e.message||e)}</p><p class="sub">Serve this folder over HTTP (<code>python -m http.server 8000</code>), do not open index.html as a file, and check your connection.</p><button onclick="location.reload()">Retry</button>`;
+}
+async function boot(){
+  try{
+    $('#lmsg').textContent='Downloading the Python engine (Pyodide)…';
+    py=await startPyodide();
+    $('#lmsg').textContent='Loading numerical modules…';
+    for(const d of ['/engine','/engine/numerical_methods'])try{py.FS.mkdir(d)}catch(_){}
+    for(const m of NUM_MODS)py.FS.writeFile(`/engine/numerical_methods/${m}.py`,await fetchText(`engine/numerical_methods/${m}.py`));
+    for(const m of ENGINE_MODS)py.FS.writeFile(`/engine/${m}.py`,await fetchText(`engine/${m}.py`));
+    py.runPython("import sys\nif '/engine' not in sys.path: sys.path.insert(0,'/engine')\nimport pipeline");
+  }catch(e){return bootFail(e)}
+  try{SAMPLES=(await (await fetch('data/samples/index.json')).json()).samples||[]}catch(_){SAMPLES=[]}
+  try{await loadDemo(true)}catch(e){console.error(e);notify('error','The demo dataset could not be loaded: '+e.message)}
+  $('#load').remove();render();
+}
+
+/* ---------- dataset lifecycle ---------- */
+function adoptDataset(ds){            /* make ds the active dataset; results of any previous dataset are dropped first */
+  R=null;ERR=null;DS=ds;REC.page=0;
+  const s=call('api_suggest',{ds});delete s.step;P={...P,...DEFAULT_P,...s,idx:null};
+}
+function runAnalysis(){
+  ERR=null;
+  try{R=call('api_analyze',{ds:DS,p:P})}
+  catch(e){R=null;ERR=e.message;notify('error','Analysis failed: '+e.message)}
+  return !!R;
+}
+async function loadDemo(silent){
+  if(!DEMO){DEMO={text:await fetchText('data/processed/server_metrics.csv'),name:'Original demo dataset (synthetic CPU, seed 42)'};
+    try{META=await (await fetch('data/metadata/dataset_metadata.json')).json()}catch(_){META=null}}
+  const run=()=>{const ds=call('api_parse',{text:DEMO.text,name:DEMO.name});ds.source='demo';adoptDataset(ds);runAnalysis();if(!silent)notify('ok','Demo dataset restored and analysed.')};
+  if(silent)run();else await work('Loading the demo dataset…',run);
+  if(!silent)render();
+}
+async function gen(){
+  P.seed=Math.trunc(+$('#seed').value);P.n=Math.trunc(+$('#nn').value);
+  if(!(P.n>=40&&P.n<=100)){return notify('error','N must be a whole number between 40 and 100.')}
+  await work('Generating and analysing a synthetic dataset…',()=>{adoptDataset(call('api_generate',{seed:P.seed,n:P.n}));runAnalysis();if(R)notify('ok',`Synthetic dataset (seed ${P.seed}, ${P.n} points) analysed.`)});
+  render();
+}
+function clearDataset(){DS=null;R=null;ERR=null;P={...P,...DEFAULT_P};notify('info','Dataset cleared. Load or upload a dataset to continue.');render()}
+function resetAnalysis(){
+  if(!DS)return notify('warn','There is no dataset to reset.');
+  R=null;ERR=null;P={...P,...DEFAULT_P,...(()=>{const s=call('api_suggest',{ds:DS});delete s.step;return s})(),idx:null};
+  notify('info','Analysis reset: results cleared and parameters restored to their defaults. Press “Run analysis” to compute again.');render();
+}
+async function rerun(){if(!DS)return;await work('Running the 7-stage analysis…',()=>{if(runAnalysis())notify('ok','Analysis complete.')});render()}
+
+/* ---------- file upload ---------- */
+const pick=()=>{const u=$('#up');if(u)u.click()};
+function failUpload(msg,file){UP={...BLANK_UP,status:'error',error:msg,file:file||null};notify('error',msg);render()}
+async function decodeFile(file){
+  const buf=await file.arrayBuffer(),u=new Uint8Array(buf);
+  if(u[0]===0xFF&&u[1]===0xFE)return{text:new TextDecoder('utf-16le').decode(buf),encoding:'UTF-16 LE'};
+  if(u[0]===0xFE&&u[1]===0xFF)return{text:new TextDecoder('utf-16be').decode(buf),encoding:'UTF-16 BE'};
+  try{return{text:new TextDecoder('utf-8',{fatal:true}).decode(buf),encoding:'UTF-8'}}
+  catch(_){return{text:new TextDecoder('windows-1252').decode(buf),encoding:'Windows-1252'}}
+}
+async function handleFile(file){
+  if(BUSY)return;
+  const ext=extOf(file.name);
+  if(!EXT_OK.includes(ext))return failUpload(`“${file.name}” is not a supported file type${ext?' ('+ext+')':''}. Please upload a CSV file (.csv).`+(/^\.xlsx?$/.test(ext)?' In Excel use File → Save As → CSV.':''),{name:file.name,size:file.size});
+  if(file.size===0)return failUpload(`“${file.name}” is empty.`,{name:file.name,size:0});
+  if(file.size>MAX_BYTES)return failUpload(`“${file.name}” is ${fmtSize(file.size)}. The processing limit is 2 MB — please upload a smaller file.`,{name:file.name,size:file.size});
+  UP={...BLANK_UP,status:'reading',file:{name:file.name,size:file.size}};render();await tick();
+  try{const{text,encoding}=await decodeFile(file);stageText(text,file.name,file.size,encoding)}
+  catch(e){console.error(e);failUpload(`Could not read “${file.name}”: ${e.message}`,{name:file.name,size:file.size})}
+}
+function stageText(text,name,size,encoding){
+  try{
+    const profile=call('api_inspect',{text,name});const s=profile.suggest;
+    UP={...BLANK_UP,status:'ready',file:{name,size,text,encoding},profile,
+        map:{time:s.time,value:s.value||'',truth:s.truth||'',status:s.status||'',time_unit:'auto',duplicates:'error',unsorted:'error',bad_time:'error'}};
+    validateStage();
+    notify(UP.report&&UP.report.ok?'ok':'warn',UP.report&&UP.report.ok?`“${name}” loaded: ${profile.n_rows} records, ${profile.n_cols} columns. Review the preview, then run the analysis.`:`“${name}” was read but needs attention before it can be analysed.`);
+  }catch(e){failUpload(`“${name}”: ${e.message}`,{name,size})}
+  render();
+}
+function validateStage(){
+  try{UP.report=call('api_validate',{text:UP.file.text,name:UP.file.name,mapping:UP.map}).report}
+  catch(e){UP.report={ok:false,checks:[{level:'error',title:'Validation failed',detail:e.message}],issues:[],stats:{}}}
+}
+function setMap(k,v){UP.map[k]=v;UP.analyzed=false;validateStage();render()}
+function removeFile(){UP={...BLANK_UP};notify('info','Uploaded file removed. The active dataset is unchanged.');render()}
+async function loadSampleFile(){
+  const file=$('#smp').value;if(!file)return;
+  await work('Loading sample file…',async()=>{const text=await fetchText(file);stageText(text,file.split('/').pop(),new Blob([text]).size,'UTF-8')});
+}
+async function runStaged(){
+  if(!UP.report||!UP.report.ok||BUSY)return;
+  await work('Validating the file and running the 7-stage analysis…',()=>{
+    const b=call('api_build',{text:UP.file.text,name:UP.file.name,mapping:UP.map});
+    adoptDataset(b.ds);
+    if(runAnalysis()){UP.analyzed=true;notify('ok',`“${DS.name}” analysed: ${R.summary.total} records, ${R.summary.missing} missing, ${R.summary.anomalies} anomalies.`);location.hash='#overview'}
+  });
+  render();
+}
+/* accept a file dropped anywhere on the page */
+const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
+addEventListener('drop',e=>{
+  if(!hasFiles(e))return;e.preventDefault();const fl=e.dataTransfer.files;if(!fl.length)return;
+  if(fl.length>1)notify('warn',`Only one file is analysed at a time; using “${fl[0].name}”.`);
+  if(location.hash!=='#data')location.hash='#data';handleFile(fl[0]);
+});
+
+/* ---------- charts (SVG from real computed arrays; long series are decimated for drawing only) ---------- */
+function decim(x,y,max=1500){
+  const n=x.length;if(n<=max)return[x,y];
+  const b=Math.floor(max/2),sz=n/b,ox=[],oy=[];
+  for(let k=0;k<b;k++){const s=Math.floor(k*sz),e=Math.min(n,Math.floor((k+1)*sz));let lo=-1,hi=-1;
+    for(let i=s;i<e;i++){if(y[i]==null)continue;if(lo<0||y[i]<y[lo])lo=i;if(hi<0||y[i]>y[hi])hi=i}
+    if(lo<0)continue;const a=Math.min(lo,hi),c=Math.max(lo,hi);ox.push(x[a]);oy.push(y[a]);if(c!==a){ox.push(x[c]);oy.push(y[c])}}
+  return[ox,oy];
+}
+const CHARTS={};let CH_N=0;
+function chart(o){const id='ch'+(++CH_N);CHARTS[id]={o,hidden:new Set()};return`<div class="cw" id="${id}">${chartInner(id)}</div>`}
+function chartInner(id){
+  const C=CHARTS[id],o=C.o,W=720,H=o.h||250,m={l:48,r:10,t:10,b:26};
+  const series=o.series.map((s,i)=>{if(s.kind==='ring'){return{...s,i,x:s.x.slice(0,300),y:s.y.slice(0,300)}}const[x,y]=decim(s.x,s.y);return{...s,i,x,y}});
+  let xs=[],ys=[];series.forEach(s=>s.x.forEach((v,i)=>{if(s.y[i]!=null){xs.push(v);ys.push(s.y[i])}}));(o.hl||[]).forEach(h=>ys.push(h.y));
+  if(!xs.length)return'<p class="note">No data to draw.</p>';
+  let x0=xs[0],x1=xs[0];for(const v of xs){if(v<x0)x0=v;if(v>x1)x1=v}let y0=ys[0],y1=ys[0];for(const v of ys){if(v<y0)y0=v;if(v>y1)y1=v}
+  const pd=(y1-y0)*.08||1;y0-=pd;y1+=pd;const xd=(x1-x0)<5?2:(x1-x0)<50?1:0,yd=(y1-y0)<1?3:(y1-y0)<10?2:1;
+  const X=v=>m.l+(v-x0)/((x1-x0)||1)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/((y1-y0)||1)*(H-m.t-m.b);let g='';
+  for(let i=0;i<=4;i++){const yv=y0+(y1-y0)*i/4,xv=x0+(x1-x0)*i/4;
+    g+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(yv)}" y2="${Y(yv)}"/><text x="${m.l-5}" y="${Y(yv)+3}" text-anchor="end">${f(yv,yd)}</text><text x="${X(xv)}" y="${H-8}" text-anchor="middle">${f(xv,xd)}</text>`}
+  (o.hl||[]).forEach(h=>{const c=h.col||'var(--c-thr)';g+=`<line style="stroke:${c}" stroke-width="1.6" stroke-dasharray="5 4" x1="${m.l}" x2="${W-m.r}" y1="${Y(h.y)}" y2="${Y(h.y)}"/><text style="fill:${c};font-weight:700" x="${W-m.r-2}" y="${Y(h.y)-4}" text-anchor="end">${esc(h.label)}</text>`});
+  const vis=series.filter(s=>!C.hidden.has(s.i));
+  vis.forEach(s=>{const col=s.col||'var(--fg)';
+    if(s.kind==='dot'){s.x.forEach((v,i)=>{if(s.y[i]!=null)g+=`<circle cx="${X(v)}" cy="${Y(s.y[i])}" r="${s.r||2.4}" style="fill:${col}" opacity=".85"/>`})}
+    else if(s.kind==='ring'){s.x.forEach((v,i)=>{if(s.y[i]!=null)g+=`<circle cx="${X(v)}" cy="${Y(s.y[i])}" r="7" fill="none" style="stroke:${col}" stroke-width="2.4"/>`})}
+    else{let d='',pen=false;s.x.forEach((v,i)=>{if(s.y[i]==null){pen=false;return}d+=(pen?'L':'M')+X(v).toFixed(1)+' '+Y(s.y[i]).toFixed(1);pen=true});
+      g+=`<path d="${d}" fill="none" style="stroke:${col}" stroke-width="${s.w||2}" stroke-linejoin="round" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/>`}});
+  C.geom={W,m,x0,x1,X,Y,H,series:vis.filter(s=>s.kind!=='ring')};
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'chart')}">${g}<g class="hv"></g></svg><div class="tip"></div><div class="leg">${o.series.map((s,i)=>`<button type="button" class="lg ${C.hidden.has(i)?'off':''}" data-i="${i}" title="Click to show/hide"><i style="background:${s.col||'var(--fg)'}"></i>${esc(s.name)}</button>`).join('')}</div>`;
+}
+function nearestIdx(xs,v){let lo=0,hi=xs.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(xs[mid]<v)lo=mid;else hi=mid}return Math.abs(xs[lo]-v)<=Math.abs(xs[hi]-v)?lo:hi}
+function bindChart(w){
+  const id=w.id,C=CHARTS[id];if(!C||!C.geom)return;
+  w.querySelectorAll('.lg').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;C.hidden.has(i)?C.hidden.delete(i):C.hidden.add(i);w.innerHTML=chartInner(id);bindChart(w)});
+  const svg=w.querySelector('svg'),tip=w.querySelector('.tip'),hv=svg.querySelector('.hv'),G=C.geom;
+  const leave=()=>{tip.style.display='none';hv.innerHTML=''};
+  svg.onmouseleave=leave;
+  svg.onmousemove=e=>{
+    const r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*G.W;if(sx<G.m.l||sx>G.W-G.m.r)return leave();
+    const xv=G.x0+(sx-G.m.l)/(G.W-G.m.l-G.m.r)*(G.x1-G.x0);let rows='',dots='',px=null,tx=null;
+    G.series.forEach(s=>{if(s.x.length<1)return;const k=nearestIdx(s.x,xv),step=s.x.length>1?(s.x[s.x.length-1]-s.x[0])/(s.x.length-1):0;
+      if(s.y[k]==null||Math.abs(s.x[k]-xv)>Math.max(step*1.5,(G.x1-G.x0)*.004))return;
+      if(px==null||Math.abs(s.x[k]-xv)<Math.abs(px-xv)){px=s.x[k];}if(tx==null)tx=s.x[k];
+      dots+=`<circle cx="${G.X(s.x[k])}" cy="${G.Y(s.y[k])}" r="4.5" style="fill:${s.col||'var(--fg)'}" stroke="#fff" stroke-width="2"/>`;
+      rows+=`<div><i style="background:${s.col||'var(--fg)'}"></i>${esc(s.name)}<b>${f(s.y[k],Math.abs(s.y[k])<10?3:2)}</b></div>`});
+    if(!rows)return leave();
+    hv.innerHTML=`<line x1="${G.X(px)}" x2="${G.X(px)}" y1="${G.m.t}" y2="${G.H-G.m.b}" stroke="#0f4454" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>`+dots;
+    tip.innerHTML=`<div class="tt">t = ${f(px,2)}${DS?' '+esc(TU()):''}</div>${rows}`;tip.style.display='block';
+    const px_=G.X(px)/G.W*r.width,tw=tip.offsetWidth;tip.style.left=Math.max(4,Math.min(r.width-tw-4,px_+14>r.width-tw?px_-tw-14:px_+14))+'px';
+  };
+}
+function mountCharts(){document.querySelectorAll('#view .cw').forEach(bindChart)}
+const table=(head,rows,cls='')=>`<table class="${cls}"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+const cards=a=>`<div class="cards">${a.map(([l,v,sub,col,href],i)=>`<div class="card ${href?'lk':''}" style="--i:${i};${col?'--cc:'+col:''}" ${href?`onclick="location.hash='${href}'" title="Open ${href.slice(1)}"`:''}><small>${l}</small><b${typeof v==='string'&&!v.includes('<')&&v.length>8?' style="font-size:15px"':''}${typeof v==='number'&&Number.isInteger(v)?` data-count="${v}"`:''}>${v}</b>${sub?`<i>${sub}</i>`:''}</div>`).join('')}</div>`;
+function animateCounts(){
+  if(navigator.webdriver||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  document.querySelectorAll('#view [data-count]').forEach(e=>{const n=+e.dataset.count;if(n<5)return;const t0=performance.now();
+    const step=t=>{const k=Math.min(1,(t-t0)/700);e.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};e.textContent=0;requestAnimationFrame(step)});
+}
+const SECC={A:'var(--c-raw)',B:'var(--c-fit)',C:'var(--c-clean)',D:'var(--c-anom)',E:'var(--c-thr)',F:'var(--c-trend)',G:'var(--c-cum)'};
+const sec=(t,formula,body,interp,lim)=>`<section class="sec" style="--sc:${SECC[t[0]]||'var(--c-hist)'}"><h2>${t}</h2><div class="formula">${formula}</div>${body}<div class="note"><b>Interpretation:</b> ${interp}</div><div class="note"><b>Limitations:</b> ${lim}</div></section>`;
+function spark(v){const[x,y]=decim(v.map((_,i)=>i),v,60);let a=y[0],b=y[0];for(const q of y){if(q<a)a=q;if(q>b)b=q}
+  return`<svg class="spark" viewBox="0 0 100 22" preserveAspectRatio="none"><polyline fill="none" style="stroke:var(--c-raw)" stroke-width="1.8" vector-effect="non-scaling-stroke" points="${y.map((q,i)=>(i/(y.length-1)*100).toFixed(1)+','+(20-(q-a)/((b-a)||1)*18).toFixed(1)).join(' ')}"/></svg>`}
+const btn=(label,fn,cls='',attr='')=>`<button class="${cls}" ${attr} onclick="${fn}">${label}</button>`;
+function need(){
+  if(ERR&&DS)return`<div class="sec empty"><h2>The analysis could not be completed</h2><p>${esc(ERR)}</p><div class="row">${btn('Open Data Studio',"location.hash='#data'")}${btn('Try again','rerun()','ghost')}</div></div>`;
+  if(!DS)return`<div class="sec empty"><h2>No dataset loaded</h2><p class="sub">Upload your own CSV file, or start from the demo or a synthetic dataset.</p><div class="row">${btn('Upload a CSV file',"location.hash='#data'")}${btn('Load the demo dataset','loadDemo()','ghost')}</div></div>`;
+  return`<div class="sec empty"><h2>Analysis not run yet</h2><p class="sub">“${esc(DS.name)}” is loaded but has not been analysed (or the analysis was reset).</p><div class="row">${btn('Run analysis','rerun()')}${btn('Open Data Studio',"location.hash='#data'",'ghost')}</div></div>`;
+}
+const ctx=()=>DS?`<p class="ctx">Dataset: <b>${esc(DS.name)}</b> · ${SRC[DS.source]||''}${UP.status==='ready'&&!UP.analyzed?` · <a href="#data">“${esc(UP.file.name)}” is staged but not analysed yet</a>`:''}</p>`:'';
+
+/* ---------- Data Studio building blocks ---------- */
+const ICON={ok:'✓',info:'i',warn:'!',error:'✕'};
+function activeSection(){
+  if(!DS)return`<div class="sec"><h2>Active dataset</h2><p class="note">No dataset is loaded.</p><div class="actions">${btn('Load the demo dataset','loadDemo()','ghost')}</div></div>`;
+  const S=R&&R.summary;
+  return`<div class="sec"><h2>Active dataset</h2><p><b>${esc(DS.name)}</b> <span class="pill">${esc(SRC[DS.source]||DS.source)}</span> <span class="pill ${R?'fill':''}">${R?'ANALYSED':ERR?'ANALYSIS FAILED':'NOT ANALYSED'}</span></p>`+
+   cards([['Records',DS.t.length,'','var(--c-clean)'],['Valid',S?S.valid:'—','','var(--c-ok)'],['Missing',S?S.missing:'—','','var(--c-warn)'],['Anomalies',S?S.anomalies:'—','','var(--c-err)'],['Measurement',esc(DS.column),'','var(--c-raw)'],['Time axis',DS.time_mode==='index'?'row index':esc(DS.time_column||'—'),'unit: '+esc(TU()),'var(--c-fit)']])+
+   (DS.warnings&&DS.warnings.length?DS.warnings.map(w=>`<div class="note">${esc(w)}</div>`).join(''):'')+
+   (ERR?`<div class="note warn"><b>Error:</b> ${esc(ERR)}</div>`:'')+
+   `<div class="actions">${btn(R?'Re-run analysis':'Run analysis','rerun()')}${btn('Reset analysis','resetAnalysis()','ghost')}${btn('Clear dataset','clearDataset()','ghost')}${btn('Return to demo dataset','loadDemo()','ghost')}${R?btn('Download CSV',"dl('dataset.csv',csvOut(),'text/csv')",'ghost'):''}</div></div>`;
+}
+function uploadSection(){
+  const u=UP;let inner;
+  if(u.status==='reading')inner=`<div class="spin"></div><div class="big">Reading “${esc(u.file.name)}”…</div>`;
+  else if(u.status==='error')inner=`<div class="big">✕ Upload failed</div><div class="sm">${esc(u.error)}</div><div class="sm">Click or drop another file to try again.</div>`;
+  else if(u.status==='ready')inner=`<div class="big">✓ ${esc(u.file.name)}</div><div class="sm">${fmtSize(u.file.size)} · drop or click to replace it with another file</div>`;
+  else inner=`<div class="big">Drop a CSV file here, or click to browse</div><div class="sm">.csv · up to 2 MB · first row = column names · e.g. timestamp / time, a measurement column, optional ground truth</div>`;
+  const opts=SAMPLES.map(s=>`<option value="${esc(s.file)}">${esc(s.title)} — ${esc(s.note)}</option>`).join('');
+  return`<div class="sec"><h2>1 · Upload a CSV file</h2>
+  <div id="drop" class="drop ${u.status==='error'?'err':''}" tabindex="0" role="button" aria-label="Upload a CSV file: click to browse or drop a file here">${inner}</div>
+  <input type="file" id="up" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
+  <div class="row">${btn('Upload file…','pick()')}${u.file?btn('Remove file','removeFile()','ghost'):''}
+   ${SAMPLES.length?`<label>Sample files<select id="smp">${opts}</select></label>${btn('Load sample','loadSampleFile()','ghost')}`:''}</div>
+  <p class="note">Your file is read in this browser only and is never modified or uploaded anywhere. Ground truth, if present, is used for validation only — never by the algorithms.</p></div>`;
+}
+function stagedSections(){
+  const p=UP.profile,m=UP.map,r=UP.report||{checks:[],issues:[],stats:{}};
+  const roleOf={};if(m.time&&m.time!=='__index__')roleOf[m.time]='time';if(m.value)roleOf[m.value]='value';if(m.truth)roleOf[m.truth]='truth';if(m.status)roleOf[m.status]='status';
+  const colOpts=(sel,extra=[])=>extra.map(([v,l])=>`<option value="${esc(v)}" ${sel===v?'selected':''}>${esc(l)}</option>`).join('')+p.columns.map(c=>`<option value="${esc(c.name)}" ${sel===c.name?'selected':''}>${esc(c.name)}  (${c.kind})</option>`).join('');
+  const s=p.suggest,sel=(id,label,key,extra)=>`<label>${label}<select id="${id}" onchange="setMap('${key}',this.value)">${colOpts(m[key],extra)}</select></label>`;
+  const fix=[];
+  if(r.issues.includes('bad_time'))fix.push(`<label>Invalid timestamps<select id="m_bt" onchange="setMap('bad_time',this.value)"><option value="error" ${m.bad_time==='error'?'selected':''}>Reject the file (fix it first)</option><option value="skip" ${m.bad_time==='skip'?'selected':''}>Skip those rows</option></select></label>`);
+  if(r.issues.includes('unsorted'))fix.push(`<label>Out-of-order time<select id="m_us" onchange="setMap('unsorted',this.value)"><option value="error" ${m.unsorted==='error'?'selected':''}>Reject the file (fix it first)</option><option value="sort" ${m.unsorted==='sort'?'selected':''}>Sort records by time</option></select></label>`);
+  if(r.issues.includes('duplicates'))fix.push(`<label>Duplicate timestamps<select id="m_dp" onchange="setMap('duplicates',this.value)">${[['error','Reject the file (fix it first)'],['first','Keep the first record'],['last','Keep the last record'],['mean','Average the values']].map(([v,l])=>`<option value="${v}" ${m.duplicates===v?'selected':''}>${l}</option>`).join('')}</select></label>`);
+  const pv=p.preview,hdr=p.header.map(h=>`<th>${esc(h)}${roleOf[h]?`<small>${roleOf[h].toUpperCase()}</small>`:'<small>&nbsp;</small>'}</th>`).join('');
+  const body=pv.rows.map((row,i)=>`<tr><td>${pv.lines[i]}</td>${row.map((c,j)=>`<td class="${roleOf[p.header[j]]?'r-'+roleOf[p.header[j]]:''}" title="${esc(c)}">${esc(c)}</td>`).join('')}</tr>`).join('');
+  const ok=!!r.ok,st=r.stats||{};
+  return`<div class="sec"><h2>2 · File details</h2>`+
+   cards([['File',esc(UP.file.name),'','var(--c-clean)'],['Size',fmtSize(UP.file.size),'','var(--c-hist)'],['Records detected',p.n_rows,'','var(--c-fit)'],['Columns',p.n_cols,'','var(--c-raw)'],['Delimiter',p.delimiter==='\t'?'tab':esc(p.delimiter),'','var(--c-thr)'],['Encoding',esc(UP.file.encoding),'','var(--c-trend)']])+
+   `<h3>Detected columns</h3><div class="chips">${p.columns.map(c=>`<span class="chip k-${c.kind}">${esc(c.name)}<em>${c.kind}${c.blank?`, ${c.blank} blank`:''}</em></span>`).join('')}</div>`+
+   p.notes.map(n=>`<div class="note">${esc(n)}</div>`).join('')+`</div>
+  <div class="sec"><h2>3 · Columns to analyse</h2>
+   <div class="row">${sel('m_time','Time column','time',[['__index__','Row index (no time column)']])}${sel('m_val','Measurement column','value',[['','— select —']])}${sel('m_truth','Ground truth (optional)','truth',[['','— none —']])}${sel('m_status','Status labels (optional)','status',[['','— none —']])}
+   <label>Time unit<select id="m_unit" onchange="setMap('time_unit',this.value)">${[['auto','Detect automatically'],['minutes','Minutes'],['seconds','Seconds'],['hours','Hours'],['days','Days'],['units','Unspecified units']].map(([v,l])=>`<option value="${v}" ${m.time_unit===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+   ${fix.length?`<h3>Resolve data issues</h3><div class="row">${fix.join('')}</div>`:''}
+   ${s.notes.map(n=>`<div class="note ${/confirm|No numeric|row index/.test(n)?'warn':''}">${esc(n)}</div>`).join('')}</div>
+  <div class="sec"><h2>4 · Preview <small style="font-weight:400;color:var(--muted)">(first ${pv.rows.length} of ${p.n_rows} rows, exactly as in the file)</small></h2>
+   <table class="pv"><tr><th>line<small>&nbsp;</small></th>${hdr}</tr>${body}</table></div>
+  <div class="sec"><h2>5 · Validation</h2>
+   <p><span class="pill ${ok?'fill':''}">${ok?'READY TO ANALYSE':'NEEDS ATTENTION'}</span> ${st.usable!=null?`${st.usable} usable records${st.valid!=null?`, ${st.valid} valid measurements`:''}`:''}</p>
+   ${r.checks.map(c=>`<div class="chk ${c.level}"><span class="ic">${ICON[c.level]}</span><div><b>${esc(c.title)}</b>${c.detail?`<small>${esc(c.detail)}</small>`:''}</div></div>`).join('')}
+   <div class="actions">${btn(UP.analyzed?'Re-run analysis on this file':'Run analysis','runStaged()','',`id="runbtn" ${ok?'':'disabled'}`)}${!ok?'<span class="sub" style="margin:0">Resolve the items marked ✕ to continue.</span>':''}</div></div>`;
+}
+function recordsSection(){
+  if(!DS)return'';const n=DS.t.length,pages=Math.max(1,Math.ceil(n/REC_PAGE));REC.page=Math.min(REC.page,pages-1);
+  const a=REC.page*REC_PAGE,b=Math.min(n,a+REC_PAGE),ms=R?new Set(R.missing):null,as=R?new Set(R.anomaly_idx):null,rows=[];
+  for(let i=a;i<b;i++)rows.push([f(DS.t[i],3).replace(/\.?0+$/,''),f(DS.y[i],2),R?f(R.cleaned[i],2):'—',DS.truth[i]==null?'—':f(DS.truth[i],2),R?`<span class="bd ${ms.has(i)?'missing':as.has(i)?'anomaly':''}">${ms.has(i)?'missing':as.has(i)?'anomaly':'ok'}</span>`:'—',esc(DS.status[i])||'—']);
+  return`<div class="sec"><h2>Records of the active dataset</h2>`+table([`t (${esc(TU())})`,'raw','cleaned','ground truth*','detected','file label'],rows)+
+   `<div class="pager">${btn('◀ Prev',"REC.page--;render()",'ghost',REC.page<=0?'disabled':'')}<span>Rows ${a+1}–${b} of ${n}</span>${btn('Next ▶',"REC.page++;render()",'ghost',REC.page>=pages-1?'disabled':'')}</div>
+   <p class="note">*Ground truth is used only for validation, never by the algorithms. “detected” is the result of the analysis (missing or anomalous values are replaced by interpolation in “cleaned”; the raw column is never changed).</p></div>`;
+}
+function toolsSection(){
+  return`<div class="sec"><h2>Other ways to get data</h2><div class="row"><label>Seed<input type="number" id="seed" value="${P.seed}"></label><label>N (40–100)<input type="number" id="nn" value="${P.n}"></label>${btn('Generate synthetic dataset','gen()')}${btn('Return to demo dataset','loadDemo()','ghost')}</div>
+  <p class="note">Generated and demo datasets are created in memory and never overwrite the files in <code>data/</code>. CSV needs one numeric measurement column; time, ground truth and status columns are optional and are detected by name (you can always choose them by hand). Max 2 MB. Real sources (Open-Meteo, UCI, Kaggle, NASA) can be exported to CSV; record their units, source, download date and preprocessing yourself.</p></div>`;
+}
+
+/* ---------- pages ---------- */
+const pages={
+overview(){ if(!R)return need(); const S=R.summary,t=DS.t,th=R.params.threshold;
+  return `<h1>Overview</h1><p class="sub">${esc(DS.name)} · column “${esc(DS.column)}” · all values computed by the Python engine</p>`+
+  cards([['Observations',S.total,'','var(--c-clean)','#data'],['Valid',S.valid,'','var(--c-ok)','#data'],['Missing',S.missing,'','var(--c-warn)','#lab'],['Anomalies',S.anomalies,'','var(--c-err)','#lab'],
+   ['Current value',f(S.current,1)+VU()+spark(R.cleaned),S.current_estimated?'estimated (last reading missing/anomalous)':'last cleaned value','var(--c-raw)','#data'],
+   ['Trend',f(S.slope,3),RATE(),'var(--c-trend)','#lab'],['Threshold',`<span class="pill st st-${esc(S.status).replace(' ','')}">${esc(S.status)}</span>`,'at '+esc(th)+VU(),'var(--c-thr)','#decision'],['Cumulative load',f(S.cumulative,0),AREA(),'var(--c-cum)','#lab'],['Prediction',f(S.prediction,1)+VU(),'RK4, +'+esc(R.ode.H_used)+' '+esc(TU()),'var(--c-fit)','#predict']])+
+  `<div class="sec"><h2>${esc(DS.column)} over time</h2>`+chart({label:'measurements over time',series:[
+   {x:t,y:DS.y,kind:'dot',col:'var(--c-raw)',name:'raw measurement'},{x:t,y:R.cleaned,col:'var(--c-clean)',w:2.2,name:'cleaned series'},{x:t,y:R.reg.predicted,col:'var(--c-trend)',dash:'7 5',w:2.4,name:'least-squares trend'},
+   {x:R.anomaly_idx.map(i=>t[i]),y:R.anomaly_idx.map(i=>DS.y[i]),kind:'ring',col:'var(--c-anom)',name:'detected anomaly'}],hl:[{y:th,label:'threshold'}]})+`</div>`},
+
+data(){ return `<h1>Data Studio</h1><p class="sub">Upload a CSV, preview and validate it, choose the columns, then run the seven-stage analysis. Imported values are never modified.</p>`+
+  activeSection()+uploadSection()+(UP.status==='ready'?stagedSections():'')+toolsSection()+
+  (DS&&DS.source==='demo'&&META?`<div class="sec"><h2>Metadata</h2><div class="formula">${esc(JSON.stringify(META,null,1))}</div></div>`:'')+recordsSection()},
+
+lab(){ if(!R)return need(); const t=DS.t,r=R.reg,rt=R.roots,I=R.integ,D=R.diff,O=R.ode,pr=R.params,u=esc(TU());
+  const ctl=`<div class="sec"><h2>Parameters</h2><div class="row">
+   ${[['tol','Tolerance (rel.)',.01],['threshold','Threshold'+(VU()?' '+VU():''),'any'],['horizon',`Projection horizon (${TU()})`,'any'],['k',`ODE rate k (1/${TU()})`,'any'],['H',`Forecast (${TU()})`,'any']].map(([k,l,s])=>`<label>${esc(l)}<input type="number" step="${s}" id="p_${k}" value="${esc(P[k])}"></label>`).join('')}
+   <label>Derivative index<input type="number" id="p_idx" min="0" max="${t.length-1}" value="${D.index}"></label>${btn('Run','apply()')}</div>
+   <p class="note">Defaults are chosen from your dataset (value range and time step) each time a new dataset is analysed. Forecast length used: ${esc(O.H_used)} ${u} (rounded to a multiple of the coarse step).</p></div>`;
+  const chk=c=>c?(c.accepted==null?'no reference':`abs ${f(c.abs_error)} · rel ${f(c.pct_error,2)}% · <b>${c.accepted?'ACCEPTED':'REJECTED'}</b>`):'—';
+  const none=!R.fills.length;
+  const fillNote=none?'<p class="note">No missing or anomalous measurements — nothing needed to be estimated.</p>':(R.fills_total>R.fills.length?`<p class="note">Showing the first ${R.fills.length} of ${R.fills_total} estimated points (all of them are in the cleaned series).</p>`:'');
+  const A=sec('A · Measurement confidence','abs = |m − r|  ·  rel = abs / |r|  ·  accept if rel ≤ tolerance',
+    (none?'':table(['t','reason','raw','estimate','raw vs truth','estimate vs truth'],R.fills.map(x=>[f(x.t,2),x.reason,f(x.raw,2),f(x.estimate,2),chk(x.raw_check),chk(x.estimate_check)])))+fillNote+
+    (R.truth.available?`<h3>Ground-truth check (validation only)</h3>`+cards([['RMSE raw',f(R.truth.rmse_raw,3),R.truth.n_raw+' raw points'],['RMSE cleaned',f(R.truth.rmse_cleaned,3),R.truth.n+' points'],['Raw accepted',`${R.truth.accepted_raw}/${R.truth.n_raw}`,'tolerance '+f(R.truth.tolerance*100,1)+'%'],['Cleaned accepted',`${R.truth.accepted_cleaned}/${R.truth.n}`]]):'<p class="note">This dataset has no ground-truth column, so measurement error cannot be computed; confidence is only a consistency check.</p>'),
+    'Corrupted readings are rejected by tolerance and interpolated replacements are checked against ground truth where it exists.','Without ground truth no error can be computed; confidence is then only a consistency check.');
+  const fi=R.fills.find(x=>x.mode==='interpolation'),ex=R.extrapolation,cr=(m,c,v)=>[m,f(v,2),c.level,c.bound?`[${f(c.bound[0],2)}, ${f(c.bound[1],2)}]`:'none',f(c.distance_outside,1)];
+  const B=sec('B · Linear interpolation','y = y₀ + (y₁ − y₀)(x − x₀)/(x₁ − x₀)',
+    (none?'':table(['t','mode','neighbours','calculation','estimate'],R.fills.map(x=>[f(x.t,2),x.mode,x.neighbors.map(n=>`(${f(n[0],1)}, ${f(n[1],2)})`).join(' → '),`${f(x.neighbors[0][1],2)} + (${f(x.neighbors[1][1],2)} − ${f(x.neighbors[0][1],2)})·(${f(x.t,1)} − ${f(x.neighbors[0][0],1)})/(${f(x.neighbors[1][0],1)} − ${f(x.neighbors[0][0],1)})`,f(x.estimate,2)])))+fillNote+
+    '<h3>Confidence: inside vs outside the range</h3>'+table(['case','estimate','confidence','possible range',`distance outside range (${u})`],[...(fi?[cr('inside t='+f(fi.t,1),fi.confidence,fi.estimate)]:[]),cr('outside t='+f(ex.t,1),ex.confidence,ex.value)])+
+    `<p class="note">${esc(ex.confidence.note)}</p>`,
+    'Gaps are estimated from the nearest valid neighbours. Inside the range the estimate is bounded by its neighbours; outside it is not bounded at all.','Linear segments ignore curvature and sudden spikes; extrapolation confidence falls with distance.');
+  const C=sec('C · Least squares trend','a = (nΣxy − ΣxΣy)/(nΣx² − (Σx)²) · b = (Σy − aΣx)/n',
+    `<div class="formula">y = ${f(r.slope,4)}·t ${r.intercept<0?'−':'+'} ${f(Math.abs(r.intercept),3)}</div>`+cards([['Slope a',f(r.slope,4),RATE(),'var(--c-fit)'],['Intercept b',f(r.intercept,2),esc(VU()||'value'),'var(--c-clean)'],['SSE',f(r.sse,1),'','var(--c-trend)'],['Slope with raw outlier',f(R.reg_raw_slope,4),'raw data, anomalies included','var(--c-raw)']])+
+    chart({label:'least squares fit',series:[{x:t,y:R.cleaned,kind:'dot',col:'var(--c-clean)',name:'cleaned data'},{x:t,y:r.predicted,col:'var(--c-fit)',w:2.6,name:'fit'}]})+'<h3>Residuals</h3>'+chart({h:150,label:'residuals',series:[{x:t,y:r.residuals,kind:'dot',col:'var(--c-fit)',name:'residual'}],hl:[{y:0,label:'0'}]}),
+    `The series changes by about ${f(r.slope,3)} ${esc(RATE())} on the cleaned data.`,'A line cannot capture periodic behaviour; outliers pull the fit (compare slopes above).');
+  const ok=x=>x&&x.error?`<p class="note warn">${esc(x.error)}</p>`:'';
+  const row=(n,x)=>x.error?[n,'—','—','—',esc(x.error)]:[n,f(x.root,6),x.iterations,x.converged?'converged':'NOT converged',f(x.error_estimate)];
+  const Dd=sec('D · Root finding (threshold)','Bisection: c = (a+b)/2 · Newton: xₙ₊₁ = xₙ − f/f′',
+    `<p>Threshold <b>${esc(rt.threshold)}${esc(VU())}</b> — <span class="pill ${rt.observed?'fill':''}">${esc(rt.kind)}</span> on [${f(rt.bracket[0],2)}, ${f(rt.bracket[1],2)}] ${u}</p>`+table(['method',`root (${u})`,'iterations','status','error estimate'],[row('Bisection',rt.bisection),row('Newton',rt.newton)]),
+    esc(R.decision.message),'A measured crossing is only claimed when the data change sign; otherwise the result is an extrapolated projection. Newton needs a non-zero derivative.');
+  const E=sec('E · Numerical differentiation','f′≈(f(x+h)−f(x))/h · (f(x)−f(x−h))/h · (f(x+h)−f(x−h))/2h · f″≈(f(x+h)−2f(x)+f(x−h))/h²',
+    `<p>At t = ${f(D.t,2)} ${u}</p>`+(D.rows.length?table(['h','forward','backward','central','second derivative'],D.rows.map(x=>[f(x.h,3),f(x.forward,4),f(x.backward,4),f(x.central,4),f(x.second,4)])):`<p class="note warn">${esc(D.note)}</p>`)+
+    '<h3>Truncation vs rounding (sin x at x=1, exact cos 1)</h3>'+table(['h','forward error','central error'],D.demo.map(x=>[x.h,f(x.err_forward),f(x.err_central)])),
+    `Rate of change in ${esc(RATE())}. Error first falls with h (truncation) then rises again (rounding).`,'Piecewise-linear data gives noisy second derivatives; too small an h amplifies rounding error.');
+  const sp=I.spacing,F=sec('F · Numerical integration','Trapezoid: h/2[y₀+2Σyᵢ+yₙ] · Simpson 1/3: h/3[y₀+4Σodd+2Σeven+yₙ]',
+    cards([['Trapezoid',f(I.trapezoid,2),esc(AREA()),'var(--c-cum)'],['Simpson 1/3',I.simpson.error?'—':f(I.simpson,2),esc(AREA()),'var(--c-clean)'],['Difference',f(I.difference,4),'','var(--c-trend)'],['Odd intervals rejected',I.odd_rejected?'yes':'no','','var(--c-thr)']])+ok(I.simpson)+
+    chart({h:180,label:'cumulative integral',series:[{x:t,y:I.cumulative,col:'var(--c-cum)',w:2.4,name:'cumulative load ('+AREA()+')'}]})+`<p class="note">Final accumulated value: <b>${f(I.cumulative.at(-1),2)}</b> ${esc(AREA())} (trapezoid, all ${t.length} points). Spacing: ${sp.uniform?'equal ('+f(sp.median,4)+' '+u+')':'unequal ('+f(sp.min,4)+' to '+f(sp.max,4)+' '+u+')'}.</p>`,
+    `Total accumulated value over the window, in ${esc(AREA())} (not energy).`,`Simpson needs an even interval count and equal spacing; used ${I.used_points} points here.`);
+  const G=sec('G · ODE (Euler & RK4)','dy/dt = k(L − y) · exact y = L + (y₀ − L)e^(−kt)',
+    `<p>k=${f(O.k,4)} per ${u}, L=${f(O.L,1)}${esc(VU())}, y₀=${f(O.y0,1)}${esc(VU())}, forecast ${esc(O.H_used)} ${u}</p>`+table(['h','Euler max error','RK4 max error'],O.runs.map(x=>[f(x.h,4),f(x.euler_max,6),f(x.rk4_max,8)])),
+    'RK4 is far more accurate than Euler for the same step; halving h helps both.','This is a mathematical demonstration of a first-order response, not a guaranteed forecast.');
+  const V=`<section class="sec"><h2>Academic validation scenarios</h2>`+table(['scenario','result','detail'],R.validation.map(v=>[esc(v.name),`<span class="pill ${v.passed?'fill':''}">${v.passed?'PASS':'FAIL'}</span>`,esc(v.detail)]))+`</section>`;
+  return `<h1>Numerical Analysis Lab</h1><p class="sub">Change parameters and run again — each run executes the Python modules.</p>`+ctl+A+B+C+Dd+E+F+G+V},
+
+predict(){ if(!R)return need(); const t=DS.t,k=Math.max(0,t.length-30),O=R.ode;
+  const h0=O.runs[0],h1=O.runs[1];
+  return `<h1>Prediction Center</h1><p class="sub">First-order response dy/dt = k(L − y): a mathematical demonstration, not a guaranteed forecast.</p><div class="sec">`+chart({label:'ODE prediction',series:[
+   {x:t.slice(k),y:R.cleaned.slice(k),col:'var(--c-hist)',name:'history'},{x:h1.t,y:h1.exact,col:'var(--c-clean)',w:3,name:'analytical'},{x:h0.t,y:h0.euler,kind:'dot',r:3.2,col:'var(--c-raw)',name:`Euler h=${f(h0.h,3)}`},
+   {x:h1.t,y:h1.euler,col:'var(--c-trend)',dash:'3 3',w:2.2,name:`Euler h=${f(h1.h,3)}`},{x:h0.t,y:h0.rk4,col:'var(--c-fit)',dash:'6 4',w:2.4,name:`RK4 h=${f(h0.h,3)}`}]})+`</div>
+  <div class="sec"><h2>Error vs analytical solution</h2>`+table(['h','Euler max error','RK4 max error','Euler final','RK4 final','exact final'],O.runs.map(x=>[f(x.h,4),f(x.euler_max,6),f(x.rk4_max,8),f(x.euler.at(-1),3),f(x.rk4.at(-1),3),f(x.exact.at(-1),3)]))+`</div>`},
+
+decision(){ if(!R)return need(); const D=R.decision,rt=R.roots,pr=R.params;
+  return `<h1>Decision Center</h1><div class="sec"><p><span class="pill st st-${esc(D.status).replace(' ','')}" style="font-size:16px">${esc(D.status)}</span></p><p>${esc(D.message)}</p>`+
+  cards([['Threshold',esc(pr.threshold)+esc(VU()),'','var(--c-thr)'],['Trend',f(R.reg.slope,3),RATE(),'var(--c-trend)'],['Current',f(R.summary.current,1)+esc(VU()),R.summary.current_estimated?'estimated':'','var(--c-raw)'],['Basis',esc(rt.kind.split(' ')[0]),'','var(--c-fit)']])+
+  `<div class="note">Evidence: bisection ${rt.bisection.error?esc(rt.bisection.error):f(rt.bisection.root,3)+' '+esc(TU())+' ('+rt.bisection.iterations+' it)'}; Newton ${rt.newton.error?esc(rt.newton.error):f(rt.newton.root,3)+' '+esc(TU())+' ('+rt.newton.iterations+' it)'}.</div>
+  <div class="note">Only a measured sign change counts as an observed crossing. Projections extrapolate a linear trend and can be wrong.</div></div>`},
+
+reports(){ if(!R)return need(); const S=R.summary;
+  return `<h1>Report</h1><div class="row"><button onclick="dl('smart_monitor_report.json',JSON.stringify({dataset:dsInfo(),params:R.params,results:R},null,2),'application/json')">JSON</button>
+  <button onclick="dl('smart_monitor_series.csv',csvOut(),'text/csv')">CSV</button><button onclick="window.print()">PDF (Print → Save as PDF)</button></div>
+  <div class="sec"><h2>${esc(DS.name)}</h2><p>${S.total} observations, ${S.valid} valid, ${S.missing} missing, ${S.anomalies} anomalies. Trend ${f(S.slope,3)} ${esc(RATE())}. Cumulative load ${f(S.cumulative,1)} ${esc(AREA())}. Decision: <b>${esc(S.status)}</b> — ${esc(R.decision.message)}</p>
+  ${chart({h:200,label:'cleaned series and trend',series:[{x:DS.t,y:R.cleaned,col:'var(--c-clean)',w:2.2,name:'cleaned'},{x:DS.t,y:R.reg.predicted,col:'var(--c-trend)',dash:'7 5',w:2.4,name:'trend'}],hl:[{y:R.params.threshold,label:'threshold'}]})}
+  <h3>Validation</h3>${table(['scenario','result'],R.validation.map(v=>[esc(v.name),v.passed?'PASS':'FAIL']))}
+  <h3>Known limitations</h3><p class="note">Linear trend and first-order ODE are simplifications. Extrapolated results are not observations. Ground truth exists only for datasets that include it.</p></div>`},
+
+about(){return `<h1>About SMART MONITOR</h1>
+  <div class="sec"><h2>Architecture</h2><p>No backend. The browser loads Pyodide (Python on WebAssembly) and runs the hand-written modules in <code>engine/numerical_methods</code> — the same files used by the command line and tests. Nothing numerical is re-implemented in JavaScript; the page only draws results.</p></div>
+  <div class="sec"><h2>Using your own data</h2><ol><li>Open <b>Data Studio</b> and upload (or drop) a CSV file.</li><li>Check the preview and the detected columns; change them if needed.</li><li>Resolve any validation errors (✕), then press <b>Run analysis</b>.</li><li>Every page (Overview, Lab, Prediction, Decision, Reports) then shows results for that file only.</li></ol>
+  <p class="note">Missing or invalid values are treated as missing measurements and estimated by interpolation; the raw values are always shown unchanged next to the cleaned ones.</p></div>`}
+};
+
+function dsInfo(){return{name:DS.name,source:DS.source,column:DS.column,time_column:DS.time_column,time_mode:DS.time_mode,time_unit:DS.time_unit,truth_column:DS.truth_column,records:DS.t.length,notes:DS.warnings}}
+function render(){
+  const r=(location.hash||'#overview').slice(1);const p=pages[r]||pages.overview;
+  const fid=document.activeElement&&document.activeElement.id;
+  document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r));
+  for(const k in CHARTS)delete CHARTS[k];
+  let html;try{html=p()}catch(e){console.error('[SMART MONITOR] render failed',e);html=`<div class="sec"><h2>Something went wrong while drawing this page</h2><p>${esc(e.message)}</p><div class="row">${btn('Open Data Studio',"location.hash='#data'")}</div></div>`}
+  $('#view').innerHTML=(['data','about'].includes(r)?'':ctx())+html;$('#side').classList.remove('open');
+  const u=$('#up');if(u)u.onchange=e=>{const fl=e.target.files[0];e.target.value='';if(fl)handleFile(fl)};
+  const d=$('#drop');if(d){d.onclick=pick;d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};
+    ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(ev=>d.addEventListener(ev,()=>d.classList.remove('over')))}
+  mountCharts();animateCounts();
+  if(fid){const e=document.getElementById(fid);if(e&&e.focus)e.focus()}
+}
+async function apply(){
+  const v={};for(const k of['tol','threshold','horizon','k','H'])v[k]=parseFloat($('#p_'+k).value);const idx=parseInt($('#p_idx').value);
+  if(Object.values(v).some(Number.isNaN))return notify('error','Every parameter must be a number.');
+  if(v.tol<0||v.horizon<=0||v.k<=0||v.H<=0)return notify('error','Tolerance must be ≥ 0; horizon, k and forecast length must be > 0.');
+  Object.assign(P,v,{idx:Number.isNaN(idx)?null:idx});
+  await work('Running the analysis…',()=>{runAnalysis()});render();
+}
+function csvOut(){const q=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;const ms=R?new Set(R.missing):null,as=R?new Set(R.anomaly_idx):null;
+  return `time_${TU()},raw,cleaned,ground_truth,detected\n`+DS.t.map((x,i)=>[x,DS.y[i]??'',R?R.cleaned[i]:'',DS.truth[i]??'',R?(ms.has(i)?'missing':as.has(i)?'anomaly':'ok'):''].map(v=>q(String(v))).join(',')).join('\n')}
+function dl(n,c,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+addEventListener('unhandledrejection',e=>{console.error('[SMART MONITOR] unhandled',e.reason);hideBusy();BUSY=false;notify('error','Unexpected error: '+((e.reason&&e.reason.message)||e.reason))});
+addEventListener('error',e=>{console.error('[SMART MONITOR] error',e.error||e.message)});
+boot();
+</script>
+</body>
+</html>
